@@ -47,8 +47,12 @@ const vibrar = (ms: number) => {
   } catch {}
 };
 
-/** Resorte con integración propia (60 fps, sin estado de React en el medio). Devuelve cómo frenarlo. */
-function resorte(alMover: (p: number) => void, alTerminar?: () => void, opts = RESORTE): () => void {
+/**
+ * Resorte con integración propia (60 fps, sin estado de React en el medio). Devuelve cómo frenarlo.
+ * `vivo`: si devuelve false (el componente se desmontó y sus refs son null), el cuadro no hace nada
+ * y la animación se corta ahí.
+ */
+function resorte(alMover: (p: number) => void, alTerminar?: () => void, opts = RESORTE, vivo?: () => boolean): () => void {
   if (reducirMovimiento()) {
     alMover(1);
     alTerminar?.();
@@ -59,6 +63,7 @@ function resorte(alMover: (p: number) => void, alTerminar?: () => void, opts = R
   let ultimo = performance.now();
   let id = 0;
   const paso = (ahora: number) => {
+    if (vivo && !vivo()) return;
     const dt = Math.min(0.034, (ahora - ultimo) / 1000);
     ultimo = ahora;
     for (let i = 0; i < 4; i++) {
@@ -174,6 +179,37 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
   const capasRef = useRef<HTMLDivElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const estado = useRef({ abierto: false, animando: false, centrada: 0, g: null as Geometria | null, frenarDesplazamiento: null as (() => void) | null });
+
+  // Resortes en curso: al desmontar se cancelan sus requestAnimationFrame, así ningún cuadro
+  // queda tocando refs que ya son null.
+  const animaciones = useRef(new Set<() => void>());
+  useEffect(() => {
+    const enCurso = animaciones.current;
+    return () => {
+      enCurso.forEach((frenar) => frenar());
+      enCurso.clear();
+    };
+  }, []);
+  /** El resorte del componente: se anota para frenarlo al desmontar y no corre sin el overlay. */
+  function animar(alMover: (p: number) => void, alTerminar?: () => void, opts?: typeof RESORTE) {
+    let frenar = () => {};
+    let terminado = false;
+    frenar = resorte(
+      alMover,
+      () => {
+        terminado = true;
+        animaciones.current.delete(frenar);
+        alTerminar?.();
+      },
+      opts,
+      () => overlayRef.current !== null,
+    );
+    if (!terminado) animaciones.current.add(frenar);
+    return () => {
+      animaciones.current.delete(frenar);
+      frenar();
+    };
+  }
 
   const slots = () => Array.from(carruselRef.current?.children ?? []) as HTMLElement[];
   const interior = (el: HTMLElement) => el.firstElementChild as HTMLElement;
@@ -293,10 +329,12 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
     // en un lugar y el carrusel quedaba en otro (y el nombre de abajo, desfasado).
     carrusel.style.pointerEvents = "none";
     let vecinas = false;
-    resorte(
+    animar(
       (p) => {
+        const fondo = fondoRef.current;
+        if (!fondo) return;
         ubicar(vuela, desde, destino, p, 0, 90);
-        if (fondoRef.current) fondoRef.current.style.opacity = String(Math.min(1, Math.max(0, p)) * 0.95);
+        fondo.style.opacity = String(Math.min(1, Math.max(0, p)) * 0.95);
         if (!vecinas && p > 0.55) {
           vecinas = true;
           entrarVecinas(activa);
@@ -362,11 +400,13 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
     lista[i].style.opacity = "0";
     lista.forEach((el, j) => j !== i && el.classList.add(s.sale));
     infoRef.current!.style.opacity = "0";
-    resorte(
+    animar(
       (p) => {
-        ubicar(vuela, desde, hasta, p, 90, 0);
         // Si mientras vuela se cambia de página (otro toque, un link), los refs ya son null.
-        if (fondoRef.current) fondoRef.current.style.opacity = String(Math.max(0, fondoInicial * (1 - Math.min(1, p))));
+        const fondo = fondoRef.current;
+        if (!fondo) return;
+        ubicar(vuela, desde, hasta, p, 90, 0);
+        fondo.style.opacity = String(Math.max(0, fondoInicial * (1 - Math.min(1, p))));
       },
       () => {
         vuela.remove();
@@ -406,8 +446,11 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
     }
     const desde = carrusel.scrollLeft;
     carrusel.style.scrollSnapType = "none";
-    const frenar = resorte(
-      (p) => (carrusel.scrollLeft = mezcla(desde, hasta, p)),
+    const frenar = animar(
+      (p) => {
+        if (!carruselRef.current) return;
+        carrusel.scrollLeft = mezcla(desde, hasta, p);
+      },
       () => {
         carrusel.scrollLeft = hasta;
         carrusel.style.scrollSnapType = "";
@@ -465,8 +508,9 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
       if (dy > UMBRAL_CIERRE) return cerrar(enElCentro());
       const inicio = dy * 0.7;
       const fondoDesde = 0.95 * Math.max(0.35, 1 - dy / 500);
-      resorte(
+      animar(
         (p) => {
+          if (!carruselRef.current) return;
           carrusel.style.transform = `translateY(${inicio * (1 - p)}px)`;
           if (fondoRef.current) fondoRef.current.style.opacity = String(mezcla(fondoDesde, 0.95, Math.min(1, p)));
           if (infoRef.current) infoRef.current.style.opacity = String(Math.min(1, p));

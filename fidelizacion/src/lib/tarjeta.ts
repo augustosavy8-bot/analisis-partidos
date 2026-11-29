@@ -48,7 +48,7 @@ export async function tarjetaDelCliente(clienteId: string, localId: string) {
   const { data } = await db
     .from("tarjetas")
     .select(
-      "id, puntos, serial, wallet_auth_token, created_at, ultimo_toque_en, socio_desde, movimientos(id, tipo, puntos, motivo, detalle, origen, created_at, mozos(nombre), canjes(premios(nombre)))",
+      "id, puntos, serial, wallet_auth_token, created_at, ultimo_toque_en, socio_desde, vuelta_desde, movimientos(id, tipo, puntos, motivo, detalle, origen, created_at, mozos(nombre), canjes(premios(nombre)))",
     )
     .eq("cliente_id", clienteId)
     .eq("local_id", localId)
@@ -71,6 +71,18 @@ export async function tarjetaDelCliente(clienteId: string, localId: string) {
   }));
 
   return { ...tarjeta, movimientos };
+}
+
+/**
+ * Escalera de premios: los que la tarjeta ya canjeó en esta vuelta (no se vuelven a
+ * canjear hasta que cierre la vuelta con el más alto). Con la escalera los puntos no
+ * bajan al canjear, así que el próximo premio sigue siendo el primero por encima.
+ */
+export async function premiosUsados(tarjetaId: string, vueltaDesde: string | null): Promise<string[]> {
+  let q = crearClienteAdmin().from("canjes").select("premio_id").eq("tarjeta_id", tarjetaId).eq("estado", "confirmado");
+  if (vueltaDesde) q = q.gt("created_at", vueltaDesde);
+  const { data } = await q;
+  return [...new Set((data ?? []).map((c) => c.premio_id as string))];
 }
 
 /** El próximo premio a alcanzar (o el más caro si ya alcanzó todos). */

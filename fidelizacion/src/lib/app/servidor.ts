@@ -10,6 +10,7 @@ import { COLUMNAS_LOCAL, type Local } from "@/lib/locales";
 import { comoSocio, nombreClub, premiosPara } from "@/lib/socios";
 import { limpiarDeVezEnCuando } from "@/lib/limpieza";
 import { textoMovimiento } from "@/lib/movimientos";
+import { premiosUsados } from "@/lib/tarjeta";
 import { appleWalletActivo } from "@/lib/wallet/apple";
 import { ingresoBloqueado, LIMITE_INGRESO, localApp, resumenTarjeta, tokenBearer, type TarjetaDetalleApp, type TarjetaResumenApp } from "./contrato";
 
@@ -98,6 +99,7 @@ type FilaTarjeta = {
   wallet_auth_token: string;
   puntos: number;
   socio_desde: string | null;
+  vuelta_desde: string | null;
   actualizada_en?: string;
   locales: (Local & { activo: boolean }) | null;
 };
@@ -105,7 +107,7 @@ type FilaTarjeta = {
 async function tarjetasConLocal(clienteId: string, slug?: string): Promise<FilaTarjeta[]> {
   let q = crearClienteAdmin()
     .from("tarjetas")
-    .select(`id, serial, wallet_auth_token, puntos, socio_desde, locales!inner(${COLUMNAS})`)
+    .select(`id, serial, wallet_auth_token, puntos, socio_desde, vuelta_desde, locales!inner(${COLUMNAS})`)
     .eq("cliente_id", clienteId)
     .eq("locales.activo", true);
   if (slug) q = q.eq("locales.slug", slug);
@@ -149,8 +151,9 @@ export async function detalleTarjeta(clienteId: string, slug: string): Promise<{
   const [t] = await tarjetasConLocal(clienteId, slug);
   if (!t) return null;
   const local = t.locales!;
-  const [premios, { data: movs }] = await Promise.all([
+  const [premios, usados, { data: movs }] = await Promise.all([
     premiosPorLocal([local.id]).then((m) => premiosPara(m.get(local.id) ?? [], !!t.socio_desde)),
+    local.premios_escalera ? premiosUsados(t.id, t.vuelta_desde) : Promise.resolve([] as string[]),
     crearClienteAdmin()
       .from("movimientos")
       .select("id, tipo, puntos, motivo, detalle, created_at")
@@ -165,7 +168,7 @@ export async function detalleTarjeta(clienteId: string, slug: string): Promise<{
     local,
     detalle: {
       ...resumenDeFila(t, premios),
-      premios: premios.map((p) => ({ id: p.id, nombre: p.nombre, descripcion: p.descripcion, puntos: p.puntos_necesarios, alcanza: t.puntos >= p.puntos_necesarios })),
+      premios: premios.map((p) => ({ id: p.id, nombre: p.nombre, descripcion: p.descripcion, puntos: p.puntos_necesarios, alcanza: t.puntos >= p.puntos_necesarios && !usados.includes(p.id) })),
       qr,
       qrSvg,
       appleWallet: appleWalletActivo(),

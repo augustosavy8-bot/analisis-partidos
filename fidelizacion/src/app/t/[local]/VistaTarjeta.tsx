@@ -52,6 +52,8 @@ type Props = {
     movimientos: Movimiento[];
   };
   premios: Premio[];
+  /** Escalera de premios: los ya canjeados en esta vuelta (no se pueden volver a canjear). */
+  usados: string[];
   promos: Promo[];
   promoAhora: Promo | null;
   objetivo: Premio | null;
@@ -76,7 +78,7 @@ export function VistaTarjeta(p: Props) {
   const { local, tarjeta } = p;
   const primerNombre = p.nombre.split(" ")[0];
   const termino = formasTermino(local.termino_personal).singular;
-  const alcanzaAlguno = p.premios.some((pr) => tarjeta.puntos >= pr.puntos_necesarios);
+  const alcanzaAlguno = p.premios.some((pr) => tarjeta.puntos >= pr.puntos_necesarios && !p.usados.includes(pr.id));
   const faltan = p.objetivo ? Math.max(0, p.objetivo.puntos_necesarios - tarjeta.puntos) : 0;
 
   const tarjetaPoint = (
@@ -209,6 +211,8 @@ export function VistaTarjeta(p: Props) {
         <ListaPremios
           slug={local.slug}
           premios={p.premios}
+          usados={p.usados}
+          escalera={local.premios_escalera}
           puntos={tarjeta.puntos}
           alToque={p.alToque}
           termino={termino}

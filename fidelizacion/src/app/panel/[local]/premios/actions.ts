@@ -66,6 +66,17 @@ export async function alternarPremio(slug: string, id: string, activo: boolean):
   return {};
 }
 
+/** Escalera de premios: con la escalera, canjear no descuenta puntos (lo aplica canjear_al_toque). */
+export async function cambiarEscalera(slug: string, activa: boolean): Promise<{ error?: string }> {
+  const { admin, local } = await requerirLocal(slug);
+  const bloqueo = await exigirFuncion(local.id, "crear_premio");
+  if (bloqueo) return { error: bloqueo };
+  const { error } = await admin.from("locales").update({ premios_escalera: activa }).eq("id", local.id);
+  if (error) return { error: "No se pudo guardar. Probá de nuevo." };
+  refresh();
+  return {};
+}
+
 /** Si el premio ya se canjeó alguna vez, se desactiva en vez de borrarse (para no perder historial). */
 export async function borrarPremio(slug: string, id: string) {
   const { db, admin, local } = await requerirLocal(slug);

@@ -2,6 +2,7 @@ import { requerirLocal } from "@/lib/panel";
 import { Tarjeta, Titulo, Vacio } from "@/components/Panel";
 import { FormPremio } from "./FormPremio";
 import { FilaPremio } from "./FilaPremio";
+import { Escalera } from "./Escalera";
 import { claseBoton } from "@/components/app/Boton";
 import { MejorarPlan } from "@/components/app/MejorarPlan";
 import { accesoDelLocal } from "@/lib/facturacion/acceso-servidor";
@@ -56,13 +57,18 @@ export default async function Premios({ params }: PageProps<"/panel/[local]/prem
           Sin premios, los clientes no tienen hacia dónde sumar. Empezá por uno simple, como un café gratis a los 10 puntos.
         </Vacio>
       ) : (
-        <Tarjeta className="overflow-hidden !p-0">
-          <ul className="divide-y divide-pt-border">
-            {premios.map((p) => (
-              <FilaPremio key={p.id} slug={slug} conClub={conClub} premio={{ ...p, canjes: usos.get(p.id) ?? 0 }} />
-            ))}
-          </ul>
-        </Tarjeta>
+        <>
+          <Tarjeta className="mb-4">
+            <Escalera slug={slug} activa={local.premios_escalera} />
+          </Tarjeta>
+          <Tarjeta className="overflow-hidden !p-0">
+            <ul className="divide-y divide-pt-border">
+              {premios.map((p) => (
+                <FilaPremio key={p.id} slug={slug} conClub={conClub} premio={{ ...p, canjes: usos.get(p.id) ?? 0 }} />
+              ))}
+            </ul>
+          </Tarjeta>
+        </>
       )}
       <p className="mt-3 pt-app-detalle text-pt-ink-2">
         Los premios ocultos no aparecen en la tarjeta del cliente.

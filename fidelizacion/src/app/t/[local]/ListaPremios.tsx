@@ -7,13 +7,16 @@ import { Aviso, Lista } from "@/components/app/Superficie";
 type Props = {
   slug: string;
   premios: Premio[];
+  /** Escalera: premios ya canjeados en esta vuelta. */
+  usados: string[];
+  escalera: boolean;
   puntos: number;
   alToque: boolean;
   termino: string;
 };
 
-export function ListaPremios({ slug, premios, puntos, alToque, termino }: Props) {
-  const alcanzaAlguno = premios.some((p) => puntos >= p.puntos_necesarios);
+export function ListaPremios({ slug, premios, usados, escalera, puntos, alToque, termino }: Props) {
+  const alcanzaAlguno = premios.some((p) => puntos >= p.puntos_necesarios && !usados.includes(p.id));
   return (
     <>
       {alcanzaAlguno && (
@@ -35,7 +38,8 @@ export function ListaPremios({ slug, premios, puntos, alToque, termino }: Props)
       )}
       <Lista>
         {premios.map((p) => {
-          const alcanza = puntos >= p.puntos_necesarios;
+          const usado = usados.includes(p.id);
+          const alcanza = puntos >= p.puntos_necesarios && !usado;
           const faltan = p.puntos_necesarios - puntos;
           return (
             <li key={p.id} className="flex items-center gap-3.5 px-4 py-3.5">
@@ -45,7 +49,13 @@ export function ListaPremios({ slug, premios, puntos, alToque, termino }: Props)
                 <p className="pt-app-detalle text-pt-ink-2">
                   {p.puntos_necesarios} puntos
                   {p.para === "socios" && " · exclusivo socios"}
-                  {alcanza ? <span className="font-medium text-pt-accent-ink"> · listo para canjear</span> : <span> · te {faltan === 1 ? "falta 1" : `faltan ${faltan}`}</span>}
+                  {usado ? (
+                    <span> · ya lo canjeaste</span>
+                  ) : alcanza ? (
+                    <span className="font-medium text-pt-accent-ink"> · listo para canjear</span>
+                  ) : (
+                    <span> · te {faltan === 1 ? "falta 1" : `faltan ${faltan}`}</span>
+                  )}
                 </p>
               </div>
               {alcanza && alToque && <BotonCanjear slug={slug} premioId={p.id} />}
@@ -53,6 +63,11 @@ export function ListaPremios({ slug, premios, puntos, alToque, termino }: Props)
           );
         })}
       </Lista>
+      {escalera && (
+        <p className="mt-3 px-1 pt-app-detalle text-pt-ink-2">
+          Canjear no te descuenta puntos: cada premio se canjea una vez y seguís sumando para el próximo. Con el último, la escalera vuelve a empezar.
+        </p>
+      )}
     </>
   );
 }

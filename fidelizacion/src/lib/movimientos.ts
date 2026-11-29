@@ -11,7 +11,7 @@ export function nombreIconoMovimiento(m: Pick<Mov, "tipo">): "sumar-punto" | "pr
 
 /** Para el cliente: "Sumaste 2 puntos · Happy hour". */
 export function textoMovimiento(m: Mov): string {
-  if (m.tipo === "canje") return `Canjeaste ${-m.puntos} puntos`;
+  if (m.tipo === "canje") return m.puntos ? `Canjeaste ${-m.puntos} puntos` : "Canjeaste un premio (sin gastar puntos)";
   if (m.tipo === "regalo") {
     return `${m.motivo === "cumple" ? "Regalo de cumple" : "Regalo de bienvenida"}: +${m.puntos}`;
   }
@@ -21,7 +21,7 @@ export function textoMovimiento(m: Mov): string {
 
 /** Para el panel: "sumó 2 puntos (Happy hour)". */
 export function textoMovimientoPanel(m: Mov, premio?: string | null): string {
-  if (m.tipo === "canje") return `canjeó ${premio ?? "un premio"} (${-m.puntos} pts)`;
+  if (m.tipo === "canje") return `canjeó ${premio ?? "un premio"} (${m.puntos ? `${-m.puntos} pts` : "sin descontar puntos"})`;
   if (m.tipo === "regalo") return `recibió ${m.puntos} pts de regalo (${m.motivo === "cumple" ? "cumple" : "bienvenida"})`;
   const base = m.puntos === 1 ? "sumó 1 punto" : `sumó ${m.puntos} puntos`;
   return m.detalle ? `${base} (${m.detalle})` : base;

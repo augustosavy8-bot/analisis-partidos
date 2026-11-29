@@ -624,7 +624,7 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
                   </div>
                 </div>
                 <div className={`${s.movPts} ${m.puntos > 0 ? s.mas : ""}`}>
-                  {m.puntos > 0 ? "+" : "−"}
+                  {m.puntos > 0 ? "+" : m.puntos < 0 ? "−" : ""}
                   {Math.abs(m.puntos)}
                 </div>
               </li>

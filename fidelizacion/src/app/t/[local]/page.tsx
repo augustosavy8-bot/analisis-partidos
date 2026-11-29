@@ -8,6 +8,7 @@ import {
   canjeAlToqueHasta,
   esReciente,
   premiosDelLocal,
+  premiosUsados,
   promosDelLocal,
   proximoPremio,
   tarjetaDelCliente,
@@ -62,6 +63,8 @@ export default async function Tarjeta({ params, searchParams }: PageProps<"/t/[l
   }
   // Sólo los premios de su grupo: los de todos y los de socios o los de no socios.
   const premios = premiosPara(premiosLocal, !!tarjeta.socio_desde);
+  // Escalera: los premios ya canjeados en esta vuelta.
+  const usados = local.premios_escalera ? await premiosUsados(tarjeta.id, tarjeta.vuelta_desde) : [];
   const cumple = cliente.cumple;
   const promoAhora = promoVigente(promos, local.zona_horaria);
 
@@ -116,6 +119,7 @@ export default async function Tarjeta({ params, searchParams }: PageProps<"/t/[l
         nombre={cliente.nombre}
         tarjeta={tarjeta}
         premios={premios}
+        usados={usados}
         promos={promos}
         promoAhora={promoAhora}
         objetivo={objetivo}

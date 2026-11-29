@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { tarjetaPorPase } from "@/lib/billetera";
-import { premiosDelLocal, proximoPremio, tarjetaDelCliente } from "@/lib/tarjeta";
+import { premiosDelLocal, premiosUsados, proximoPremio, tarjetaDelCliente } from "@/lib/tarjeta";
 import { PointCard } from "@/components/landing/PointCard";
 import { Aviso, Encabezado } from "@/components/app/Superficie";
 import { BotonLink } from "@/components/app/Boton";
@@ -21,7 +21,8 @@ export default async function Pase({ params }: PageProps<"/w/[serial]/[token]">)
   if (!tarjeta) notFound();
   const premios = premiosPara(premiosLocal, !!tarjeta.socio_desde);
   const objetivo = proximoPremio(premios, tarjeta.puntos);
-  const canjeables = premios.filter((p) => tarjeta.puntos >= p.puntos_necesarios);
+  const usados = local.premios_escalera ? await premiosUsados(tarjeta.id, tarjeta.vuelta_desde) : [];
+  const canjeables = premios.filter((p) => tarjeta.puntos >= p.puntos_necesarios && !usados.includes(p.id));
 
   return (
     <div className="pt-app flex flex-1 flex-col">

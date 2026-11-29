@@ -30,11 +30,13 @@ export type Local = {
   club_nombre: string | null;
   club_color_primario: string | null;
   club_color_secundario: string | null;
+  /** Escalera de premios: canjear no descuenta puntos (ver migración 053). */
+  premios_escalera: boolean;
 };
 
 /** Las columnas de `Local`, para los select (también anidados: `locales(${COLUMNAS_LOCAL})`). */
 export const COLUMNAS_LOCAL =
-  "id, slug, nombre, rubro, logo_url, icono_url, color_primario, color_secundario, color_texto, color_etiqueta, franja_url, nombre_programa, texto_dorso, minutos_entre_puntos, zona_horaria, termino_personal, puntos_bienvenida, puntos_cumple, latitud, longitud, club_nombre, club_color_primario, club_color_secundario";
+  "id, slug, nombre, rubro, logo_url, icono_url, color_primario, color_secundario, color_texto, color_etiqueta, franja_url, nombre_programa, texto_dorso, minutos_entre_puntos, zona_horaria, termino_personal, puntos_bienvenida, puntos_cumple, latitud, longitud, club_nombre, club_color_primario, club_color_secundario, premios_escalera";
 
 export const buscarLocal = cache(async (slug: string): Promise<Local | null> => {
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return null;

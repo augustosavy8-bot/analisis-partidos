@@ -16,6 +16,7 @@ const SECCIONES: Seccion[] = [
   { href: "/admin/interesados", nombre: "Interesados", icono: "cliente", principal: true },
   { href: "/admin/opiniones", nombre: "Opiniones", icono: "premio", principal: true },
   { href: "/admin/anuncio", nombre: "Mails", icono: "notificacion" },
+  { href: "/admin/wrapped", nombre: "Wrapped", icono: "historial" },
   { href: "/admin/locales/nuevo", nombre: "Nuevo local", icono: "mas" },
   { href: "/panel", nombre: "Paneles", icono: "local" },
 ];

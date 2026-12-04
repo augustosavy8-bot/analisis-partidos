@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, ty
 import { luminancia } from "@/lib/diseno-billetera";
 import { tamCifra, type Placa, type TemaPlaca } from "@/lib/wrapped-textos";
 import s from "./wrapped.module.css";
+import { registrarVista } from "./actions";
 
 const TINTA = "#111311";
 const CREMA = "#F4EFE6";
@@ -97,6 +98,16 @@ export function Wrapped({ fuente, slug, nombre, logo, colorLogo, placas }: Props
   const logoLocal: LogoLocal = { src: logo, fondo: premio.logo ?? colorLogo, inicial: nombre.charAt(0).toUpperCase() };
 
   const ir = useCallback((d: number) => setI((x) => Math.max(0, Math.min(ultima, x + d))), [ultima]);
+
+  // Para el admin: que lo abrió y hasta qué historia llegó (sólo cuando llega a una nueva).
+  const vista = useRef(0);
+  useEffect(() => {
+    const n = i + 1;
+    if (n <= vista.current) return;
+    const apertura = vista.current === 0;
+    vista.current = n;
+    registrarVista(slug, n, placas.length, apertura).catch(() => {});
+  }, [i, slug, placas.length]);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {

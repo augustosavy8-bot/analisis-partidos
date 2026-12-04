@@ -1,6 +1,6 @@
 /**
  * Mails de Point a los dueños que se mandan a mano desde /admin/anuncio
- * (bienvenida y novedades). Todos con el mismo marco: tablas y estilos en línea.
+ * (bienvenida, novedades y el Wrapped del año). Todos con el mismo marco: tablas y estilos en línea.
  */
 
 export type MailDueno = { asunto: string; html: string; texto: string };
@@ -98,6 +98,33 @@ export const MAILS_DUENOS = {
           bloque(
             "🔔 “¡Te falta 1 punto!”",
             "Cuando a un cliente le falta un punto para su premio, su tarjeta en Apple Wallet o Google Wallet le avisa en el celular: <em>“Una visita más y te llevás tu premio”</em>. Es el empujón que más hace volver.",
+          ),
+        ],
+      }),
+  },
+  wrapped: {
+    nombre: "Wrapped 2026",
+    armar: (urlPanel: string) =>
+      armar({
+        asunto: "Tu 2026 en Point ya está listo 🎁",
+        etiqueta: "Wrapped 2026",
+        titulo: "Tu año con Point, en historias",
+        intro:
+          "Hola, ¿cómo va?<br><br>Armamos el resumen del año de tu local, al estilo del Wrapped de Spotify: tus números de 2026 y un premio Point para tu local.",
+        urlPanel,
+        bloques: [
+          bloque(
+            "📊 Tus números del año",
+            "Cuántos clientes llevan tu tarjeta en el celular, cuántas veces sumaron, cuántos volvieron y mucho más, contado en historias como las de Instagram.",
+          ),
+          bloque(
+            "🏅 Tu premio Point 2026",
+            "Cada local de la red se ganó un reconocimiento por algo en lo que se destacó este año. Entrá a ver cuál es el tuyo.",
+          ),
+          bloque(
+            "📲 Cómo verlo",
+            'Entrá a tu panel y tocá <strong style="color:#111311">“Tu 2026 en Point ya está listo”</strong>, arriba de todo en el Resumen.',
+            "Sacale captura a tus historias favoritas y compartilas en Instagram.",
           ),
         ],
       }),

@@ -35,6 +35,8 @@ export type Placa =
   | { tipo: "numero"; tema: TemaPlaca; kicker: string; numero: string; titulo: string; texto: string }
   | { tipo: "momento"; dia: string; hora: string; titulo: string; texto: string }
   | { tipo: "premio"; titulo: string; texto: string }
+  | { tipo: "gracias"; kicker: string; titulo: string; texto: string }
+  | { tipo: "dedicatoria"; kicker: string; lineas: [string, string]; firma: string }
   | { tipo: "cierre" };
 
 /** Hasta cuándo se muestra el acceso al Wrapped en el panel. */
@@ -172,6 +174,19 @@ export function reconocimiento(m: FilaWrapped, red: FilaWrapped[]): Reconocimien
   };
 }
 
+/** Historias especiales de algunos locales: van después del premio. */
+const ESPECIALES: Record<string, (m: FilaWrapped) => Placa[]> = {
+  fairplay: (m) => [
+    {
+      tipo: "gracias",
+      kicker: `GRACIAS, ${m.nombre.toUpperCase()}`,
+      titulo: "Nada de esto sería posible sin ustedes",
+      texto: "Fueron el primer local en confiar en Point, cuando todo recién empezaba. Gracias por bancarnos desde el día uno.",
+    },
+    { tipo: "dedicatoria", kicker: "UN MENSAJE PARA VOS", lineas: ["TE QUIERO,", "VIEJO PUTO"], firma: "— Agu" },
+  ],
+};
+
 /** "Y lo lograste en apenas 6 semanas." */
 export function tiempoDesdeAlta(alta: string, hasta: Date) {
   const semanas = Math.max(1, Math.round((hasta.getTime() - new Date(alta).getTime()) / (7 * 86_400_000)));
@@ -234,7 +249,7 @@ export function placasDe(m: FilaWrapped, red: FilaWrapped[], hasta: Date): Placa
       texto: `El ${pct(m.billetera, m.tarjetas)}% de tus clientes te lleva en la billetera del celular, al lado de las tarjetas del banco.`,
     });
   }
-  placas.push({ tipo: "premio", ...reconocimiento(m, red) }, { tipo: "cierre" });
+  placas.push({ tipo: "premio", ...reconocimiento(m, red) }, ...(ESPECIALES[m.slug]?.(m) ?? []), { tipo: "cierre" });
   return placas;
 }
 

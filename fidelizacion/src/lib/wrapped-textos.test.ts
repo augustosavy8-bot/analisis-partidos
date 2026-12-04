@@ -56,6 +56,13 @@ describe("historias del Wrapped", () => {
     expect(placas[1]).toMatchObject({ numero: "1", titulo: "cliente lleva tu tarjeta en el celular" });
   });
 
+  it("FairPlay tiene sus dos historias especiales después del premio; los demás no", () => {
+    const tipos = (slug: string) => placasDe(red.find((r) => r.slug === slug)!, red, hoy).map((p) => p.tipo);
+    expect(tipos("fairplay").slice(-4)).toEqual(["premio", "gracias", "dedicatoria", "cierre"]);
+    expect(tipos("nucia")).not.toContain("dedicatoria");
+    expect(tipos("nucia").slice(-2)).toEqual(["premio", "cierre"]);
+  });
+
   it("textos de fechas y tiempo", () => {
     expect(fechaLarga("2026-11-13")).toBe("viernes 13 de noviembre");
     expect(diaYMes("2026-10-19T13:23:34Z")).toBe("19 de octubre");

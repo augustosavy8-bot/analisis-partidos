@@ -11,6 +11,8 @@ import s from "./wrapped.module.css";
 const TINTA = "#111311";
 const CREMA = "#F4EFE6";
 const NARANJA = "#E6633A";
+const LIMA = "#C8F031";
+const CORAZON = "M50 88C20 66 2 50 2 28 2 13 14 2 28 2c10 0 18 6 22 14 4-8 12-14 22-14 14 0 26 11 26 26 0 22-18 38-48 60z";
 
 type Colores = { fondo: string; texto: string; kicker?: string; marca?: string };
 type TemaPremio = { fondo: string; texto: string; acento: string; logo?: string; cinta?: [string, string] };
@@ -40,13 +42,14 @@ const PREMIOS: Record<string, TemaPremio> = {
 };
 const PREMIO_POR_DEFECTO: TemaPremio = { fondo: CREMA, texto: TINTA, acento: NARANJA };
 
-const FORMAS: Record<TemaPlaca | "intro" | "momento" | "cierre", string[]> = {
+const FORMAS: Record<TemaPlaca | "intro" | "momento" | "gracias" | "cierre", string[]> = {
   intro: [s.introA, s.introB, s.introC],
   naranja: [s.naranjaA, s.naranjaB],
   azul: [s.azulA, s.azulB],
   lima: [s.limaA, s.raya1, s.raya2, s.raya3],
   momento: [s.rosaA, s.rosaB],
   violeta: [s.violetaA, s.violetaB, s.violetaC],
+  gracias: [s.graciasA, s.graciasB, s.graciasC],
   cierre: [s.cierreA, s.cierreB],
 };
 
@@ -69,6 +72,8 @@ function colores(p: Placa, premio: TemaPremio): Colores {
       return { fondo: "#FF5FA2", texto: TINTA };
     case "premio":
       return premio;
+    case "dedicatoria":
+      return { fondo: "#FF5FA2", texto: TINTA };
     default:
       return { fondo: TINTA, texto: CREMA };
   }
@@ -258,6 +263,49 @@ function Escena({ placa, c, nombre, logo, premio }: { placa: Placa; c: Colores; 
           </div>
         </Lamina>
       );
+    case "gracias":
+      return (
+        <Lamina c={c} nombre={nombre} formas={<Formas clases={FORMAS.gracias} />}>
+          <div className={s.centro}>
+            <Logo logo={logo} borde={LIMA} />
+            <p className={s.kicker} style={{ color: LIMA }}>
+              {placa.kicker}
+            </p>
+            <h1 className={`${s.h} ${s.grande}`}>{placa.titulo}</h1>
+            <p className={s.p}>{placa.texto}</p>
+          </div>
+        </Lamina>
+      );
+    case "dedicatoria": {
+      // Las dos líneas del mismo tamaño: el que entra para la más larga.
+      const t = Math.min(...placa.lineas.map((l) => tamCifra(l, 300)));
+      return (
+        <Lamina
+          c={c}
+          nombre={nombre}
+          formas={
+            <div className={s.formas} aria-hidden>
+              {[s.corazonGrande, s.corazonA, s.corazonB].map((clase, n) => (
+                <svg key={n} className={clase} viewBox="0 0 100 90">
+                  <path d={CORAZON} fill={[NARANJA, TINTA, CREMA][n]} />
+                </svg>
+              ))}
+            </div>
+          }
+        >
+          <div className={s.bloque}>
+            <p className={s.kicker}>{placa.kicker}</p>
+            <p className={s.num} style={{ "--tam": t } as CSSProperties}>
+              {placa.lineas[0]}
+            </p>
+            <p className={s.num} style={{ "--tam": t, color: CREMA } as CSSProperties}>
+              {placa.lineas[1]}
+            </p>
+            <p className={s.firma}>{placa.firma}</p>
+          </div>
+        </Lamina>
+      );
+    }
     case "cierre":
       return (
         <Lamina c={c} nombre={nombre} formas={<Formas clases={FORMAS.cierre} />}>

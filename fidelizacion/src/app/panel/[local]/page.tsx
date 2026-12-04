@@ -9,6 +9,8 @@ import { AyudaNfc } from "@/components/app/AyudaNfc";
 import { GraficoVisitas } from "./GraficoVisitas";
 import { AvisosHoy } from "./AvisosHoy";
 import { Opinion } from "./Opinion";
+import { AccesoWrapped } from "./wrapped/Acceso";
+import { wrappedVigente } from "@/lib/wrapped-textos";
 import { corresponderOpinion } from "@/lib/opiniones";
 import { env } from "@/lib/env";
 import { formasTermino } from "@/lib/terminos";
@@ -53,6 +55,7 @@ export default async function Resumen({ params, searchParams }: PageProps<"/pane
       {alta && <SuscripcionActiva alta={alta} />}
       <Titulo detalle="Últimos 30 días, salvo que diga otra cosa.">Resumen</Titulo>
 
+      {m.clientes_total > 0 && wrappedVigente() && <AccesoWrapped slug={slug} />}
       {m.clientes_total > 0 && <AvisosHoy db={db} localId={local.id} slug={slug} />}
       {pedirOpinion && <Opinion slug={slug} linkReferido={`${env.appUrl}/sumate?modo=contacto&ref=${slug}`} />}
 

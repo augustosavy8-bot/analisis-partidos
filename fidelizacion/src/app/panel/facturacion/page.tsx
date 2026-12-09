@@ -10,6 +10,7 @@ import { Icono } from "@/components/Icono";
 import { requerirUsuario } from "@/lib/panel";
 import { env } from "@/lib/env";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
+import { TIPO_SALUDO } from "@/lib/saludos";
 import { comercioDelUsuario, suscripcionVigente, type SuscripcionVigente } from "@/lib/facturacion/comercio";
 import { completarRegistroPendiente, planElegidoAlRegistrarse } from "@/lib/facturacion/registro-servidor";
 import { planesPublicos } from "@/lib/facturacion/catalogo";
@@ -166,7 +167,7 @@ export default async function Facturacion({ searchParams }: PageProps<"/panel/fa
   const admin = crearClienteAdmin();
   const puedeCambiar = !!suscripcion.mpPreapprovalId && (suscripcion.estado === "trialing" || suscripcion.estado === "authorized");
   const [{ data: avisos }, { data: cuotas }, todosLosPlanes] = await Promise.all([
-    admin.from("avisos_comercio").select("id, titulo, texto, created_at").eq("comercio_id", comercio.id).order("created_at", { ascending: false }).limit(5),
+    admin.from("avisos_comercio").select("id, titulo, texto, created_at").eq("comercio_id", comercio.id).neq("tipo", TIPO_SALUDO).order("created_at", { ascending: false }).limit(5),
     admin
       .from("pagos_suscripcion")
       .select("id, monto_centavos, estado, estado_pago, fecha_debito, fecha_pago")

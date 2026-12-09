@@ -13,7 +13,8 @@ const VALIDEZ_QR_SEG = ROTACION_QR_SEG + 15;
 /** Formato anterior (JSON firmado): sólo se lee, por los QR que estaban en pantalla al cambiarlo. */
 type PayloadQRViejo = { m: string; l: string; s: string; j: string; exp: number };
 
-export type QRMozo = { jti: string; url: string; renovarEn: string };
+/** `emitido` es la hora del servidor al crearlo: la pantalla cuenta el cambio desde ahí (ver PantallaQR). */
+export type QRMozo = { jti: string; url: string; renovarEn: string; emitido: string };
 
 export function emitirQR(mozo: { mozoId: string }): QRMozo {
   const ahora = Math.floor(Date.now() / 1000);
@@ -22,6 +23,7 @@ export function emitirQR(mozo: { mozoId: string }): QRMozo {
     jti,
     url: `${env.appUrl}/n?q=${token}`,
     renovarEn: new Date((ahora + ROTACION_QR_SEG) * 1000).toISOString(),
+    emitido: new Date(ahora * 1000).toISOString(),
   };
 }
 

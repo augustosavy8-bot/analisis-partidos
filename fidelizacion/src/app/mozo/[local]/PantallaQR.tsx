@@ -7,7 +7,18 @@ import { claseBoton } from "@/components/app/Boton";
 import { CheckCanje } from "@/components/Animaciones";
 import { AyudaNfc } from "@/components/app/AyudaNfc";
 
-type QR = { jti: string; url: string; svg: string; renovarEn: string };
+type QR = { jti: string; url: string; svg: string; renovarEn: string; emitido: string };
+/**
+ * Un QR con el momento en que cambia, en el reloj de ESTE celular: se cuenta desde que llegó,
+ * con la duración que dio el servidor. Así anda aunque el reloj del celular esté corrido
+ * (con la hora del servidor, un reloj adelantado dejaba la pantalla en "Generando…").
+ */
+type QRLocal = QR & { cambia: number };
+
+function aLocal(q: QR, recibido: number): QRLocal {
+  const dura = Date.parse(q.renovarEn) - Date.parse(q.emitido);
+  return { ...q, cambia: recibido + (Number.isFinite(dura) && dura > 0 ? dura : ROTACION_MS) };
+}
 
 const ROTACION_MS = 30_000;
 /** El servidor acepta cada QR 15 s después de su cambio (ver lib/qr). */
@@ -27,39 +38,40 @@ const ESPERA_ERROR_MS = 2_000;
  * 30 s ni después de cada escaneo.
  */
 export function PantallaQR({ slug, nombre, inicial }: { slug: string; nombre: string; inicial: QR | null }) {
-  const [qr, setQr] = useState<QR | null>(inicial);
+  const [qr, setQr] = useState<QRLocal | null>(() => inicial && aLocal(inicial, Date.now()));
   const [ahora, setAhora] = useState(() => Date.now());
   const [usado, setUsado] = useState(false);
   const [error, setError] = useState(false);
   const [escaneos, setEscaneos] = useState(0);
 
-  const siguiente = useRef<QR | null>(null);
-  const enCurso = useRef<Promise<QR | null> | null>(null);
+  const siguiente = useRef<QRLocal | null>(null);
+  const enCurso = useRef<Promise<QRLocal | null> | null>(null);
   const cambiando = useRef(false);
   const fallo = useRef(0);
-  const estado = useRef<{ qr: QR | null; usado: boolean }>({ qr: inicial, usado: false });
+  const usadoEn = useRef(0);
+  const estado = useRef<{ qr: QRLocal | null; usado: boolean }>({ qr: null, usado: false });
   useEffect(() => {
     estado.current = { qr, usado };
   }, [qr, usado]);
 
   /** Pide un QR nuevo al servidor (null si no hay conexión). */
-  const traer = useCallback(async (): Promise<QR | null> => {
+  const traer = useCallback(async (): Promise<QRLocal | null> => {
     try {
       const r = await fetch("/api/mozo/qr", { cache: "no-store" });
       if (r.status === 401) {
         window.location.reload();
         return null;
       }
-      return r.ok ? ((await r.json()) as QR) : null;
+      return r.ok ? aLocal((await r.json()) as QR, Date.now()) : null;
     } catch {
       return null;
     }
   }, []);
 
   /** El próximo QR, pedido por adelantado (uno a la vez; tras un error, espera un poco). */
-  const precargar = useCallback((): Promise<QR | null> => {
+  const precargar = useCallback((): Promise<QRLocal | null> => {
     const listo = siguiente.current;
-    if (listo && new Date(listo.renovarEn).getTime() > Date.now()) return Promise.resolve(listo);
+    if (listo && listo.cambia > Date.now()) return Promise.resolve(listo);
     siguiente.current = null; // si venció (p. ej. con la pantalla apagada), se pide otro
     if (Date.now() - fallo.current < ESPERA_ERROR_MS) return Promise.resolve(null);
     enCurso.current ??= traer().then((q) => {
@@ -92,8 +104,12 @@ export function PantallaQR({ slug, nombre, inicial }: { slug: string; nombre: st
       setAhora(t);
       const { qr: actual, usado: u } = estado.current;
       if (!actual) return void mostrarSiguiente();
-      if (u) return;
-      const restante = new Date(actual.renovarEn).getTime() - t;
+      if (u) {
+        // Si después del "¡Listo!" el próximo no pudo llegar (sin conexión), se sigue intentando.
+        if (t - usadoEn.current > LISTO_MS + 500) void mostrarSiguiente();
+        return;
+      }
+      const restante = actual.cambia - t;
       if (restante <= 0) void mostrarSiguiente();
       else if (restante <= PRECARGA_MS) void precargar();
     };
@@ -116,6 +132,7 @@ export function PantallaQR({ slug, nombre, inicial }: { slug: string; nombre: st
         const r = await fetch(`/api/mozo/qr/estado?j=${qr.jti}`, { cache: "no-store" });
         const { usado: u } = await r.json();
         if (!u || estado.current.qr?.jti !== qr.jti || estado.current.usado) return;
+        usadoEn.current = Date.now();
         setUsado(true);
         setEscaneos((n) => n + 1);
         try {
@@ -148,11 +165,10 @@ export function PantallaQR({ slug, nombre, inicial }: { slug: string; nombre: st
     };
   }, []);
 
-  const cambiaEn = qr ? new Date(qr.renovarEn).getTime() : 0;
-  const restante = qr ? Math.max(0, cambiaEn - ahora) : ROTACION_MS;
+  const restante = qr ? Math.max(0, qr.cambia - ahora) : ROTACION_MS;
   const fraccion = restante / ROTACION_MS;
   // Sin conexión no se deja en pantalla un QR que el servidor ya no acepta.
-  const vigente = qr && ahora < cambiaEn + GRACIA_MS ? qr : null;
+  const vigente = qr && ahora < qr.cambia + GRACIA_MS ? qr : null;
 
   return (
     <div className="flex flex-1 flex-col items-center">

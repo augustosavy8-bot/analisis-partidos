@@ -9,6 +9,7 @@ import { Insignia } from "@/components/app/Superficie";
 import { PantallaQR } from "./PantallaQR";
 import { gestionaLocal } from "@/lib/panel";
 import { ElegirSinPin } from "./ElegirSinPin";
+import { emitirQRConSvg } from "@/lib/qr";
 
 export const metadata = { title: "QR de respaldo", robots: { index: false } };
 
@@ -26,7 +27,7 @@ export default async function Mozo({ params }: PageProps<"/mozo/[local]">) {
         <CabeceraLocal local={local} />
         {mozo ? (
           <div className="mt-8 flex flex-1 flex-col">
-            <PantallaQR slug={slug} nombre={mozo.nombre} />
+            <PantallaQR slug={slug} nombre={mozo.nombre} inicial={await qrInicial(mozo)} />
           </div>
         ) : (
           <>
@@ -54,6 +55,15 @@ export default async function Mozo({ params }: PageProps<"/mozo/[local]">) {
       </main>
     </div>
   );
+}
+
+/** El primer QR viene con la página (sin esperar a que cargue el JavaScript y lo pida). */
+async function qrInicial(mozo: { mozoId: string }) {
+  try {
+    return await emitirQRConSvg(mozo);
+  } catch {
+    return null; // la pantalla lo pide sola
+  }
 }
 
 async function mozosActivos(localId: string) {

@@ -8,6 +8,7 @@ import { salir } from "../ingresar/actions";
 import { Vacio } from "@/components/Panel";
 import { Icono } from "@/components/Icono";
 import { requerirUsuario } from "@/lib/panel";
+import { UsuarioSentryPanel } from "@/components/UsuarioSentryPanel";
 import { env } from "@/lib/env";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { TIPO_SALUDO } from "@/lib/saludos";
@@ -298,6 +299,7 @@ export default async function Facturacion({ searchParams }: PageProps<"/panel/fa
 function Marco({ children }: { children: React.ReactNode }) {
   return (
     <div className="pt-app flex flex-1 flex-col">
+      <UsuarioSentryPanel />
       <main className="mx-auto w-full max-w-lg flex-1 px-5 py-10">
         <div className="flex items-center justify-between gap-3">
           <Link href="/panel" aria-label="Volver al panel">

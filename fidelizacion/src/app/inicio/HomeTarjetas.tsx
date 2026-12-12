@@ -296,9 +296,12 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   };
 
+  /** ¿Están todos los elementos? (null si el componente se está desmontando: p. ej. se cambió de página). */
+  const montado = () => !!(overlayRef.current && carruselRef.current && homeRef.current && infoRef.current && fondoRef.current);
+
   function abrir() {
     const e = estado.current;
-    if (e.animando || e.abierto || !tarjetas.length) return;
+    if (e.animando || e.abierto || !tarjetas.length || !montado()) return;
     e.animando = true;
     vibrar(10);
     const g = geometria();
@@ -372,7 +375,7 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
 
   function cerrar(i: number) {
     const e = estado.current;
-    if (!e.abierto || e.animando) return;
+    if (!e.abierto || e.animando || !montado()) return;
     e.frenarDesplazamiento?.();
     e.frenarDesplazamiento = null;
     e.animando = true;
@@ -497,8 +500,8 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
       if (!arrastre.vertical) return;
       arrastre.dy = Math.max(0, dy);
       carrusel.style.transform = `translateY(${arrastre.dy * 0.7}px)`;
-      infoRef.current!.style.opacity = String(Math.max(0, 1 - arrastre.dy / 160));
-      fondoRef.current!.style.opacity = String(0.95 * Math.max(0.35, 1 - arrastre.dy / 500));
+      if (infoRef.current) infoRef.current.style.opacity = String(Math.max(0, 1 - arrastre.dy / 160));
+      if (fondoRef.current) fondoRef.current.style.opacity = String(0.95 * Math.max(0.35, 1 - arrastre.dy / 500));
     };
     const soltar = () => {
       if (!arrastre) return;
@@ -522,8 +525,8 @@ export function HomeTarjetas({ nombre, tarjetas, movimientos }: Props) {
     const cancelar = () => {
       arrastre = null;
       carrusel.style.transform = "";
-      infoRef.current!.style.opacity = "1";
-      fondoRef.current!.style.opacity = "0.95";
+      if (infoRef.current) infoRef.current.style.opacity = "1";
+      if (fondoRef.current) fondoRef.current.style.opacity = "0.95";
     };
     // Un tap después de arrastrar no cuenta como elegir.
     const filtrarClick = (ev: MouseEvent) => {

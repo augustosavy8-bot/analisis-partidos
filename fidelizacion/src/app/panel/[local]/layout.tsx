@@ -13,10 +13,11 @@ import { formasTermino } from "@/lib/terminos";
 import { EstadoCuenta } from "@/components/app/EstadoCuenta";
 import { accesoDelLocal } from "@/lib/facturacion/acceso-servidor";
 import { avisoDeCuenta } from "@/lib/facturacion/aviso-cuenta";
+import { UsuarioSentry } from "@/components/UsuarioSentry";
 
 export default async function LayoutPanel({ children, params }: LayoutProps<"/panel/[local]">) {
   const { local: slug } = await params;
-  const { local, email, admin } = await requerirLocal(slug);
+  const { local, email, admin, userId } = await requerirLocal(slug);
   const { data: delComercio } = await admin.from("locales").select("comercio_id").eq("id", local.id).maybeSingle();
   const comercioId = (delComercio?.comercio_id as string | null | undefined) ?? null;
   const locales = await localesDelUsuario();
@@ -41,6 +42,7 @@ export default async function LayoutPanel({ children, params }: LayoutProps<"/pa
 
   return (
     <div className="pt-app flex flex-1 flex-col">
+      <UsuarioSentry id={userId} />
       <MotionProvider>
         <header className="sticky top-0 z-30 border-b border-pt-border/80 bg-pt-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="mx-auto w-full max-w-5xl px-4 py-3 md:pb-0">

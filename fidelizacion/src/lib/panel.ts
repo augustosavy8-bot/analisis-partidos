@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import * as Sentry from "@sentry/nextjs";
 import { notFound, redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
@@ -11,6 +12,8 @@ export const requerirUsuario = cache(async () => {
   const { data } = await db.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) redirect("/panel/ingresar");
+  // Los errores de este pedido quedan asociados al usuario (sólo el id): Sentry cuenta a cuántos afecta cada uno.
+  Sentry.setUser({ id: claims.sub as string });
   return { db, userId: claims.sub as string, email: (claims.email as string | undefined) ?? "" };
 });
 
